@@ -33,7 +33,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="Status">
-            <el-select v-model="searchForm.status" placeholder="All" clearable>
+            <el-select v-model="searchForm.status" placeholder="All" clearable class="status-select">
               <el-option label="APPROVED" value="APPROVED" />
               <el-option label="PENDING" value="PENDING" />
               <el-option label="REJECTED" value="REJECTED" />
@@ -246,6 +246,7 @@
         </span>
       </template>
     </el-dialog>
+
   </div>
 </template>
 
@@ -611,6 +612,9 @@ onMounted(() => {
 
 .search-card {
   margin-bottom: 12px;
+}
+.search-form :deep(.status-select) {
+  width: 180px;
 }
 
 .table-card h3 {

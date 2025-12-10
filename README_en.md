@@ -17,8 +17,19 @@ A full-stack campus scheduling app with venue booking, resource borrowing, confl
 
 ## Project Structure
 ```
-backend/   Flask API
-frontend/  Vue 3 app
+backend/           Flask API
+frontend/          Vue 3 app
+├─ src
+│  ├─ layout       Main layout (sidebar)
+│  ├─ router       Vue Router definitions
+│  ├─ views        Pages (Login, Dashboard, Events, AdminAssets)
+│  └─ ...          Components/assets/styles
+README.md          Root readme (bilingual index)
+README_en.md       English readme
+README_zh.md       Chinese readme
+database_dump.sql  Sample schema/data (if provided)
+generate_data.py   Helper script (if any)
+install.py         Env/bootstrap helper (if any)
 ```
 
 ## Environment

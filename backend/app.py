@@ -114,10 +114,96 @@ def login():
 
 @app.route('/api/venues', methods=['GET'])
 def get_venues():
+    show_all = request.args.get("all")
     with engine.connect() as conn:
-        result = conn.execute(text("SELECT venue_id, name, capacity, type FROM venues WHERE is_active = 1"))
+        if show_all:
+            sql = "SELECT venue_id, name, capacity, type, is_active FROM venues"
+        else:
+            sql = "SELECT venue_id, name, capacity, type, is_active FROM venues WHERE is_active = 1"
+        result = conn.execute(text(sql))
         venues = [dict(zip(result.keys(), row)) for row in result]
     return jsonify(venues)
+
+
+@app.route('/api/venues', methods=['POST'])
+@jwt_required()
+def create_venue():
+    current_user_id = get_jwt_identity()
+    user = get_user_by_id(current_user_id)
+    if not user or user["role"] != "ADMIN":
+        return jsonify({"error": "Forbidden"}), 403
+
+    data = request.json or {}
+    name = data.get("name")
+    capacity = data.get("capacity")
+    vtype = data.get("type")
+    is_active = data.get("is_active", 1)
+    if not name:
+        return jsonify({"error": "Missing name"}), 400
+
+    with engine.begin() as conn:
+        conn.execute(text("""
+            INSERT INTO venues (name, capacity, type, is_active)
+            VALUES (:name, :capacity, :type, :is_active)
+        """), {"name": name, "capacity": capacity, "type": vtype, "is_active": is_active})
+    return jsonify({"message": "Venue created"}), 201
+
+
+@app.route('/api/venues/<int:venue_id>', methods=['PUT'])
+@jwt_required()
+def update_venue(venue_id):
+    current_user_id = get_jwt_identity()
+    user = get_user_by_id(current_user_id)
+    if not user or user["role"] != "ADMIN":
+        return jsonify({"error": "Forbidden"}), 403
+
+    data = request.json or {}
+    name = data.get("name")
+    capacity = data.get("capacity")
+    vtype = data.get("type")
+    is_active = data.get("is_active")
+
+    fields = []
+    params = {"venue_id": venue_id}
+    if name is not None:
+        fields.append("name = :name")
+        params["name"] = name
+    if capacity is not None:
+        fields.append("capacity = :capacity")
+        params["capacity"] = capacity
+    if vtype is not None:
+        fields.append("type = :type")
+        params["type"] = vtype
+    if is_active is not None:
+        fields.append("is_active = :is_active")
+        params["is_active"] = is_active
+
+    if not fields:
+        return jsonify({"error": "No fields to update"}), 400
+
+    with engine.begin() as conn:
+        result = conn.execute(text(f"""
+            UPDATE venues SET {', '.join(fields)}
+            WHERE venue_id = :venue_id
+        """), params)
+        if result.rowcount == 0:
+            return jsonify({"error": "Venue not found"}), 404
+    return jsonify({"message": "Venue updated"}), 200
+
+
+@app.route('/api/venues/<int:venue_id>', methods=['DELETE'])
+@jwt_required()
+def delete_venue(venue_id):
+    current_user_id = get_jwt_identity()
+    user = get_user_by_id(current_user_id)
+    if not user or user["role"] != "ADMIN":
+        return jsonify({"error": "Forbidden"}), 403
+
+    with engine.begin() as conn:
+        result = conn.execute(text("DELETE FROM venues WHERE venue_id = :venue_id"), {"venue_id": venue_id})
+        if result.rowcount == 0:
+            return jsonify({"error": "Venue not found"}), 404
+    return jsonify({"message": "Venue deleted"}), 200
 
 
 @app.route('/api/resources', methods=['GET'])
@@ -126,6 +212,77 @@ def get_resources():
         result = conn.execute(text("SELECT resource_id, name, total_stock FROM resources"))
         resources = [dict(zip(result.keys(), row)) for row in result]
     return jsonify(resources)
+
+
+@app.route('/api/resources', methods=['POST'])
+@jwt_required()
+def create_resource():
+    current_user_id = get_jwt_identity()
+    user = get_user_by_id(current_user_id)
+    if not user or user["role"] != "ADMIN":
+        return jsonify({"error": "Forbidden"}), 403
+
+    data = request.json or {}
+    name = data.get("name")
+    total_stock = data.get("total_stock")
+    if not name or total_stock is None:
+        return jsonify({"error": "Missing name or total_stock"}), 400
+
+    with engine.begin() as conn:
+        conn.execute(text("""
+            INSERT INTO resources (name, total_stock)
+            VALUES (:name, :total_stock)
+        """), {"name": name, "total_stock": total_stock})
+    return jsonify({"message": "Resource created"}), 201
+
+
+@app.route('/api/resources/<int:resource_id>', methods=['PUT'])
+@jwt_required()
+def update_resource(resource_id):
+    current_user_id = get_jwt_identity()
+    user = get_user_by_id(current_user_id)
+    if not user or user["role"] != "ADMIN":
+        return jsonify({"error": "Forbidden"}), 403
+
+    data = request.json or {}
+    name = data.get("name")
+    total_stock = data.get("total_stock")
+
+    fields = []
+    params = {"resource_id": resource_id}
+    if name is not None:
+        fields.append("name = :name")
+        params["name"] = name
+    if total_stock is not None:
+        fields.append("total_stock = :total_stock")
+        params["total_stock"] = total_stock
+
+    if not fields:
+        return jsonify({"error": "No fields to update"}), 400
+
+    with engine.begin() as conn:
+        result = conn.execute(text(f"""
+            UPDATE resources SET {', '.join(fields)}
+            WHERE resource_id = :resource_id
+        """), params)
+        if result.rowcount == 0:
+            return jsonify({"error": "Resource not found"}), 404
+    return jsonify({"message": "Resource updated"}), 200
+
+
+@app.route('/api/resources/<int:resource_id>', methods=['DELETE'])
+@jwt_required()
+def delete_resource(resource_id):
+    current_user_id = get_jwt_identity()
+    user = get_user_by_id(current_user_id)
+    if not user or user["role"] != "ADMIN":
+        return jsonify({"error": "Forbidden"}), 403
+
+    with engine.begin() as conn:
+        result = conn.execute(text("DELETE FROM resources WHERE resource_id = :resource_id"), {"resource_id": resource_id})
+        if result.rowcount == 0:
+            return jsonify({"error": "Resource not found"}), 404
+    return jsonify({"message": "Resource deleted"}), 200
 
 
 @app.route('/api/events', methods=['GET'])

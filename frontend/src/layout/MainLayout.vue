@@ -26,6 +26,10 @@
           <el-icon><Calendar /></el-icon>
           <span>Event Management</span>
         </el-menu-item>
+        <el-menu-item v-if="isAdmin" index="/admin-assets">
+          <el-icon><Box /></el-icon>
+          <span>Venues & Resources</span>
+        </el-menu-item>
       </el-menu>
       <div class="aside-footer">
         <el-button type="danger" plain size="small" class="logout-btn" @click="logout">
@@ -53,7 +57,7 @@
 <script setup>
 import { computed } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { Odometer, Calendar } from "@element-plus/icons-vue";
+import { Odometer, Calendar, Box } from "@element-plus/icons-vue";
 
 const router = useRouter();
 const route = useRoute();
@@ -63,6 +67,7 @@ const userInfo = computed(() => {
   return info ? JSON.parse(info) : null;
 });
 const userRole = computed(() => localStorage.getItem("user_role") || userInfo.value?.role || "");
+const isAdmin = computed(() => userRole.value === "ADMIN");
 
 const logout = () => {
   localStorage.removeItem("token");

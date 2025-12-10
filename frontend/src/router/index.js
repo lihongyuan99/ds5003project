@@ -3,6 +3,7 @@ import MainLayout from "../layout/MainLayout.vue";
 import LoginView from "../views/LoginView.vue";
 import DashboardView from "../views/DashboardView.vue";
 import EventListView from "../views/EventListView.vue";
+import AdminAssetsView from "../views/AdminAssetsView.vue";
 
 const routes = [
   {
@@ -28,6 +29,12 @@ const routes = [
         component: EventListView,
         meta: { requiresAuth: true },
       },
+      {
+        path: "admin-assets",
+        name: "AdminAssets",
+        component: AdminAssetsView,
+        meta: { requiresAuth: true, adminOnly: true },
+      },
     ],
   },
 ];
@@ -39,9 +46,12 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem("token");
+  const role = localStorage.getItem("user_role");
   if (to.meta.requiresAuth && !token) {
     next({ path: "/login" });
   } else if (to.path === "/login" && token) {
+    next({ path: "/dashboard" });
+  } else if (to.meta.adminOnly && role !== "ADMIN") {
     next({ path: "/dashboard" });
   } else {
     next();

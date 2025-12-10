@@ -17,8 +17,19 @@
 
 ## 目录结构
 ```
-backend/   Flask API
-frontend/  Vue 3 应用
+backend/           Flask API
+frontend/          Vue 3 应用
+├─ src
+│  ├─ layout       主布局（侧边栏）
+│  ├─ router       路由定义
+│  ├─ views        页面（登录、仪表盘、事件列表、资产管理）
+│  └─ ...          组件/静态资源/样式
+README.md          根 Readme（可作为索引）
+README_en.md       英文版
+README_zh.md       中文版
+database_dump.sql  示例库/数据（如有）
+generate_data.py   辅助脚本（如有）
+install.py         环境/安装脚本（如有）
 ```
 
 ## 环境要求
